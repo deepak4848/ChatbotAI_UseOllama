@@ -1,0 +1,79 @@
+﻿@{
+    ViewData["Title"] = "AI Chatbot";
+}
+
+<div class="container mt-5">
+    <div class="card mx-auto" style="max-width: 600px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);">
+        <div class="card-header bg-primary text-white text-center">
+            <h4>🤖 मेरा AI चैटबॉट (Ollama)</h4>
+        </div>
+
+        <div class="card-body" id="chatWindow" style="height: 400px; overflow-y: auto; background-color: #f8f9fa;">
+            <div class="mb-2 text-start">
+                <span class="badge bg-secondary p-2">AI: नमस्ते दीपक! मैं आपकी क्या सहायता कर सकता हूँ?</span>
+            </div>
+        </div>
+
+        <div class="card-footer">
+            <div class="input-group">
+                <input type="text" id="userInput" class="form-control" placeholder="यहाँ अपना संदेश लिखें..." />
+                <button class="btn btn-primary" id="sendBtn" type="button">भेजें</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        $(document).ready(function () {
+        $("#sendBtn").click(function () {
+        sendMessage();
+        });
+
+        $("#userInput").keypress(function (e) {
+        if (e.which == 13) {
+        sendMessage();
+        }
+        });
+
+        function sendMessage() {
+        var message = $("#userInput").val().trim();
+        if (message === "") return;
+
+        $("#chatWindow").append('<div class="mb-2 text-end"><span class="badge bg-success p-2 text-wrap" style="max-width:80%; text-align:left;">आप: ' + message + '</span></div>');
+        $("#userInput").val("");
+        scrollToBottom();
+
+        var loadingId = "loading_" + Date.now();
+        $("#chatWindow").append('<div class="mb-2 text-start" id="' + loadingId + '"><span class="badge bg-warning text-dark p-2">AI टाइप कर रहा है...</span></div>');
+        scrollToBottom();
+
+        $.ajax({
+        url: '/Home/GetBotResponse',
+        type: 'POST',
+        data: { userMessage: message },
+        success: function (data) {
+        $("#" + loadingId).remove();
+
+        if (data.success) {
+        $("#chatWindow").append('<div class="mb-2 text-start"><span class="badge bg-secondary p-2 text-wrap" style="max-width:80%; text-align:left; white-space: pre-wrap;">AI: ' + data.response + '</span></div>');
+        } else {
+        $("#chatWindow").append('<div class="mb-2 text-start"><span class="badge bg-danger p-2">त्रुटि: ' + data.response + '</span></div>');
+        }
+        scrollToBottom();
+        },
+        error: function () {
+        $("#" + loadingId).remove();
+        alert("सर्वर से कनेक्ट करने में समस्या आई।");
+        }
+        });
+        }
+
+        function scrollToBottom() {
+        var chatWindow = document.getElementById("chatWindow");
+        chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+        });
+    </script>
+}
